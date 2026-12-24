@@ -13,7 +13,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="ai-float"><button type
 <div class="ai-stats"><div>🔋 Battery<b id="aiBat">—</b></div><div>🕒 Clock<b id="aiClock"></b></div><div>📅 Date<b id="aiDate"></b></div></div>
 <div class="ai-about"><div><h2>Kaushal Vastralaya</h2><p>Kaushal Vastralaya is a trusted clothing store offering a wide range of high-quality garments for men, women, and children.</p><small>Fashion with Trust • Style for Every You</small></div><img src="logo.svg" alt="Kaushal Vastralaya logo"></div>
 <div class="ai-links">${links.map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}</div>
-<div class="ai-dev"><img src="developer.jpg" alt="Developer"><span>Developed by<br><b>${esc(INFO.Kaushalji😍)}</b></span></div></div></div>`);
+<div class="ai-dev"><img src="developer.jpg" alt="Developer"><span>Developed by<br><b>${esc(INFO.developer)}</b></span></div></div></div>`);
 let timer;
 const tick=()=>{const d=new Date();$('aiClock').textContent=d.toLocaleTimeString('en-GB');$('aiDate').textContent=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});};
 const close=()=>{$('aiModal').hidden=true;clearInterval(timer);};
