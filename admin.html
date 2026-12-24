@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100f16">
+<title>Kaushal Vastralaya | Admin Panel</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="admin-add.css">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script><script defer src="admin.js"></script>
+</head><body>
+<header>
+<div class="brand"> 😍 KAUSHAL <b>VASTRALAYA</b><small>PREMIUM STORE CONTROL CENTER</small></div>
+<div class="account"><span id="who">Checking access...</span><button id="logout">Logout</button></div>
+</header>
+<main>
+<section class="welcome">
+<div><small>ADMIN DASHBOARD</small><h1>Store Management</h1><p>Manage prices, offers, ratings, products and orders.</p></div>
+<button id="refresh">↻ Refresh</button>
+</section>
+<section id="loginPanel" class="panel">
+<h2>Admin Login</h2><p>Sign in using your authorized Google account.</p>
+<button class="primary" id="login">Continue with Google</button><p id="message"></p>
+</section>
+<section id="adminPanel" hidden>
+<nav class="quick"><a href="#bill">🧾 Counter bill</a><a href="#catalogue">👗 Products</a><a href="#orderSection">📦 Orders</a></nav>
+<div class="stats">
+<article><small>Total Products</small><strong id="count">0</strong></article>
+<article><small>Available Stock</small><strong id="units">0</strong></article>
+<article><small>Out of Stock</small><strong id="out">0</strong></article>
+<article><small>Total Orders</small><strong id="orders">0</strong></article>
+<article><small>Order Value</small><strong id="revenue">₹0</strong></article>
+<article><small>Pending Payments</small><strong id="pendingPayments">0</strong></article>
+</div>
+<section class="panel" id="bill">
+<h2>Counter bill</h2><p>Item chunein aur qty daalein. Bill save hote hi stock ghat jayega.</p>
+<div class="add-row"><select id="cbItem" aria-label="Item"></select><select id="cbSize" aria-label="Size" hidden></select><input id="cbQty" type="number" min="1" value="1" aria-label="Qty"><button id="cbAdd">Bill mein jodein</button></div>
+<div id="cbList" class="order-items"></div>
+<div class="add-row"><input id="cbName" placeholder="Customer naam"><input id="cbPhone" type="tel" placeholder="Phone"><button id="cbSave">Bill save karein</button></div>
+</section>
+<section class="panel" id="catalogue">
+<div class="bar">
+<div><h2>Product Catalogue</h2><p>Manage your complete product catalogue.</p></div>
+<input id="search" placeholder="Search product / SKU">
+</div>
+<div class="add-row">
+<input id="newName" placeholder="Product name *" required>
+<input id="newPrice" type="number" min="0" step="0.01" placeholder="Selling price ₹ *" required>
+<input id="newMrp" type="number" min="0" step="0.01" placeholder="MRP ₹">
+<input id="newCategory" placeholder="Category (e.g. Saree)">
+<input id="newSku" placeholder="SKU / Product code">
+<input id="newStock" type="number" min="0" step="1" placeholder="Quantity / Stock" value="0">
+<input id="newDescription" placeholder="Product details / description">
+<label class="new-image-label">Product photo<input id="newImage" type="file" accept="image/*"></label>
+<input id="newImageUrl" type="url" placeholder="Ya photo ka link (https://...)">
+<button class="primary" id="addProduct">+ Add Product</button>
+</div>
+<div id="products" class="products"></div>
+</section>
+<section class="panel">
+<div class="bar">
+<div><h2>Order Reports</h2><p>Download customer orders.</p></div>
+<button class="primary" id="exportOrders">Export CSV</button>
+</div>
+</section>
+<section class="panel" id="orderSection">
+<h2>Order Management</h2><p>Manage payment, shipping and delivery.</p>
+<div class="tabs">
+<button data-tab="active">Active (<b>0</b>)</button>
+<button data-tab="delivered">Delivered (<b>0</b>)</button>
+<button data-tab="cancelled">Cancelled (<b>0</b>)</button>
+</div>
+<input id="orderSearch" placeholder="Order ID / naam / phone">
+<div id="orderList"></div>
+</section>
+</section>
+</main>
+<div id="toast"></div>
+</body></html>
