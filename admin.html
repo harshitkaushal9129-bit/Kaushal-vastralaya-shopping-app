@@ -41,7 +41,8 @@
 <div><h2>Product Catalogue</h2><p>Manage your complete product catalogue.</p></div>
 <input id="search" placeholder="Search product / SKU">
 </div>
-<div class="add-row">
+<h3 id="formTitle">Naya product</h3>
+<div class="add-row" id="productForm">
 <input id="newName" placeholder="Product name *" required>
 <input id="newPrice" type="number" min="0" step="0.01" placeholder="Selling price ₹ *" required>
 <input id="newMrp" type="number" min="0" step="0.01" placeholder="MRP ₹">
@@ -51,7 +52,21 @@
 <input id="newDescription" placeholder="Product details / description">
 <label class="new-image-label">Product photo<input id="newImage" type="file" accept="image/*"></label>
 <input id="newImageUrl" type="url" placeholder="Ya photo ka link (https://...)">
+<input id="newDiscount" type="number" min="0" max="99" step="1" placeholder="Discount % (MRP par)">
+<select id="newRating" aria-label="Star rating"><option value="0">Star rating (koi nahi)</option><option value="5">★★★★★ 5</option><option value="4.5">★★★★½ 4.5</option><option value="4">★★★★ 4</option><option value="3.5">★★★½ 3.5</option><option value="3">★★★ 3</option><option value="2">★★ 2</option><option value="1">★ 1</option></select>
+<input id="newReviews" type="number" min="0" step="1" placeholder="Reviews ki ginti">
+<input id="newBadge" placeholder="Badge (e.g. New, Best seller)">
+<input id="sizeS" type="number" min="0" step="1" placeholder="Size S stock">
+<input id="sizeM" type="number" min="0" step="1" placeholder="Size M stock">
+<input id="sizeL" type="number" min="0" step="1" placeholder="Size L stock">
+<input id="sizeXL" type="number" min="0" step="1" placeholder="Size XL stock">
+<input id="sizeXXL" type="number" min="0" step="1" placeholder="Size XXL stock">
+<label class="new-image-label"><input id="newFeatured" type="checkbox" style="width:20px;height:20px;flex:none"> ★ Featured</label>
+<label class="new-image-label"><input id="newActive" type="checkbox" style="width:20px;height:20px;flex:none" checked> Shop mein dikhayein</label>
+<label class="new-image-label" id="removeImageRow" hidden><input id="removeImage" type="checkbox" style="width:20px;height:20px;flex:none"> Purani photo hatayein</label>
+<img id="imagePreview" alt="Product photo preview" hidden style="flex:0 0 auto;width:86px;height:105px;object-fit:cover;border-radius:10px">
 <button class="primary" id="addProduct">+ Add Product</button>
+<button type="button" id="cancelEdit" hidden>Cancel</button>
 </div>
 <div id="products" class="products"></div>
 </section>
