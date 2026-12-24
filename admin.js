@@ -19,7 +19,7 @@ function showAdmin(user){
 function renderProducts(){
  const list=Object.values(catalogue).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  const q=($('search').value||'').toLowerCase();
- $('products').innerHTML=list.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')).toLowerCase().includes(q)).map(p=>`<article class="product-card"><div class="product-thumb">${p.image?`<img src="${safe(p.image)}" alt="">`:'<span>KV</span>'}</div><div class="product-info"><small>${safe(p.category||'GENERAL')} · ${safe(p.sku||'NO SKU')}</small><h3>${safe(p.name)}</h3><strong>${money(discounted(p))}</strong><span>Stock: ${Number(p.stock||0)}</span><div class="card-actions"><button data-edit="${safe(p.id)}">Edit</button><button class="danger" data-delete="${safe(p.id)}">Delete</button></div></div></article>`).join('')||'<p class="empty">No products found.</p>';
+ $('products').innerHTML=list.filter(p=>(p.name+' '+(p.sku||'')+' '+(p.category||'')).toLowerCase().includes(q)).map(p=>`<article class="product-card"><div class="product-thumb">${p.image?`<img src="${safe(p.image)}" alt="">`:'<span>KV</span>'}</div><div class="product-info"><small>${safe(p.category||'GENERAL')} · ${safe(p.sku||'NO SKU')}</small><h3>${safe(p.name)}</h3><strong>${money(discounted(p))}</strong>${Number(p.mrp)>discounted(p)?` <s>${money(p.mrp)}</s> ${Math.round((1-discounted(p)/p.mrp)*100)}% off`:''}${p.rating?` ⭐ ${Number(p.rating).toFixed(1)}`:''} <span>Stock: ${Number(p.stock||0)}</span><div class="card-actions"><button data-edit="${safe(p.id)}">Edit</button><button class="danger" data-delete="${safe(p.id)}">Delete</button></div></div></article>`).join('')||'<p class="empty">No products found.</p>';
 }
 function updateStats(){
  const ps=Object.values(catalogue),os=Object.values(allOrders).flatMap(v=>Object.values(v||{}));
@@ -34,9 +34,72 @@ $('cbAdd').onclick=()=>{const p=catalogue[$('cbItem').value],qty=Math.floor(+$('
 $('cbList').onclick=e=>{if(e.target.dataset.rm!==undefined){cart.splice(+e.target.dataset.rm,1);drawCart();}};
 $('cbSave').onclick=async()=>{if(!cart.length)return say('Bill khaali hai');const updates={};try{for(const x of cart){const r=await db.ref('storefront/products/'+x.productId).transaction(p=>{if(!p||Number(p.stock||0)<x.qty)return; p.stock=Number(p.stock||0)-x.qty;return p;});if(!r.committed)throw Error(x.name+' ka stock kam hai');updates[x.productId]=x.qty;}
 const ref=db.ref('storeOrders/counter').push();await ref.set({id:'CB-'+Date.now().toString(36).toUpperCase(),createdAt:Date.now(),customer:{name:$('cbName').value.trim()||'Counter customer',phone:$('cbPhone').value.trim()},items:cart,total:cart.reduce((n,x)=>n+x.price*x.qty,0),status:'Delivered',paymentStatus:'Paid',paymentMethod:'Counter',stockDeducted:true});cart=[];drawCart();say('Bill save ho gaya');}catch(e){say(e.message);}};
-$('addProduct').onclick=async()=>{const name=$('newName').value.trim(),price=Number($('newPrice').value);if(!name||!(price>=0))return say('Product name aur price bharein');const id=db.ref('storefront/products').push().key;const file=$('newImage').files[0];let image=$('newImageUrl').value.trim();if(file){if(file.size>900000)return say('Photo 900 KB se chhoti rakhein');image=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
-try{await db.ref('storefront/products/'+id).set({id,name,price,mrp:Number($('newMrp').value||price),category:$('newCategory').value.trim(),sku:$('newSku').value.trim(),stock:Number($('newStock').value||0),description:$('newDescription').value.trim(),image,active:true,createdAt:Date.now()});['newName','newPrice','newMrp','newCategory','newSku','newStock','newDescription','newImageUrl'].forEach(k=>$(k).value='');$('newImage').value='';say('Product add ho gaya');}catch(e){say(e.message);}};
-$('products').onclick=async e=>{const id=e.target.dataset.delete||e.target.dataset.edit;if(!id)return;const p=catalogue[id];if(e.target.dataset.delete){if(confirm('Is product ko delete karein?'))await db.ref('storefront/products/'+id).remove();return;}const name=prompt('Product name',p.name);if(name===null)return;const price=prompt('Selling price',p.price);if(price===null)return;const stock=prompt('Stock quantity',p.stock||0);if(stock===null)return;await db.ref('storefront/products/'+id).update({name:name.trim(),price:Number(price),stock:Number(stock)});};
+const SIZES=['S','M','L','XL','XXL'];
+const FIELDS={newName:'name',newPrice:'price',newMrp:'mrp',newCategory:'category',newSku:'sku',newStock:'stock',newDescription:'description',newBadge:'badge',newReviews:'reviewCount'};
+let editId=null,opened={},saving=false;
+const stockKey=()=>[$('newStock').value,...SIZES.map(s=>$('size'+s).value)].join('|');
+function preview(src){$('imagePreview').hidden=!src;if(src)$('imagePreview').src=src;}
+function resetForm(){
+ editId=null;opened={};
+ [...Object.keys(FIELDS),'newDiscount','newImageUrl','newImage',...SIZES.map(s=>'size'+s)].forEach(k=>$(k).value='');
+ $('newStock').value=0;$('newRating').value='0';$('newFeatured').checked=false;$('newActive').checked=true;$('removeImage').checked=false;
+ $('removeImageRow').hidden=true;$('cancelEdit').hidden=true;preview('');
+ $('formTitle').textContent='Naya product';$('addProduct').textContent='+ Add Product';
+}
+function calcDiscount(){const m=+$('newMrp').value,p=+$('newPrice').value;$('newDiscount').value=m>p&&$('newPrice').value!==''?Math.round((1-p/m)*100):'';}
+function editProduct(id){
+ const p=catalogue[id];if(!p)return;
+ resetForm();editId=id;
+ Object.entries(FIELDS).forEach(([k,f])=>$(k).value=p[f]??'');
+ $('newPrice').value=discounted(p);$('newStock').value=Number(p.stock||0);
+ SIZES.forEach(s=>$('size'+s).value=p.sizes?.[s]??'');
+ const r=String(Number(p.rating||0));
+ if(![...$('newRating').options].some(o=>o.value===r))$('newRating').add(new Option('★ '+r,r));
+ $('newRating').value=r;$('newFeatured').checked=!!p.featured;$('newActive').checked=p.active!==false;
+ if(p.image&&!p.image.startsWith('data:'))$('newImageUrl').value=p.image;
+ preview(p.image);$('removeImageRow').hidden=!p.image;$('cancelEdit').hidden=false;
+ calcDiscount();opened={stock:stockKey(),image:p.image||''};
+ $('formTitle').textContent='Edit: '+p.name;$('addProduct').textContent='Save changes';
+ $('formTitle').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('newMrp').oninput=$('newPrice').oninput=calcDiscount;
+$('newDiscount').oninput=()=>{const m=+$('newMrp').value,d=+$('newDiscount').value;if(!(m>0))return say('Pehle MRP bharein');if(d>=0&&d<100)$('newPrice').value=Math.round(m*(1-d/100));};
+$('newImage').onchange=()=>{const f=$('newImage').files[0];if(f){preview(URL.createObjectURL(f));$('removeImage').checked=false;}};
+$('cancelEdit').onclick=resetForm;
+const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f);});
+$('addProduct').onclick=async()=>{
+ if(saving)return;
+ const name=$('newName').value.trim(),price=Number($('newPrice').value);
+ if(!name||$('newPrice').value===''||!(price>=0))return say('Product name aur price bharein');
+ const file=$('newImage').files[0];
+ if(file&&file.size>900000)return say('Photo 900 KB se chhoti rakhein');
+ const id=editId||db.ref('storefront/products').push().key,isEdit=!!editId;
+ if(isEdit&&!catalogue[id]){resetForm();return say('Yeh product delete ho chuka hai');}
+ saving=true;
+ try{
+  const data={id,name,price,mrp:Number($('newMrp').value||price),category:$('newCategory').value.trim(),sku:$('newSku').value.trim(),description:$('newDescription').value.trim(),badge:$('newBadge').value.trim(),rating:Number($('newRating').value),reviewCount:Number($('newReviews').value||0),featured:$('newFeatured').checked,active:$('newActive').checked};
+  if(!isEdit||stockKey()!==opened.stock){
+   const sizes={};SIZES.forEach(s=>{if($('size'+s).value!=='')sizes[s]=Number($('size'+s).value);});
+   const has=Object.keys(sizes).length>0;
+   data.sizes=has?sizes:null;
+   data.stock=has?Object.values(sizes).reduce((a,b)=>a+b,0):Number($('newStock').value||0);
+  }
+  const url=$('newImageUrl').value.trim();
+  if(file)data.image=await readFile(file);
+  else if($('removeImage').checked)data.image='';
+  else if(url)data.image=url;
+  else if(!isEdit||!opened.image.startsWith('data:'))data.image='';
+  if(isEdit){data.offerPrice=null;data.salePrice=null;data.updatedAt=Date.now();}else data.createdAt=Date.now();
+  await db.ref('storefront/products/'+id).update(data);
+  resetForm();say(isEdit?'Product update ho gaya':'Product add ho gaya');
+ }catch(e){say(e.message);}finally{saving=false;}
+};
+$('products').onclick=async e=>{
+ const del=e.target.dataset.delete;
+ if(del){if(confirm('Is product ko delete karein?')){try{await db.ref('storefront/products/'+del).remove();if(editId===del)resetForm();}catch(err){say(err.message);}}return;}
+ const id=e.target.closest('.product-card')?.querySelector('[data-edit]')?.dataset.edit;
+ if(id)editProduct(id);
+};
 function flattenOrders(){return Object.entries(allOrders).flatMap(([uid,orders])=>Object.entries(orders||{}).map(([key,o])=>({...o,_uid:uid,_key:key}))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
 function renderOrders(){const q=($('orderSearch').value||'').toLowerCase();const all=flattenOrders();const filtered=all.filter(o=>{const st=String(o.status||'New').toLowerCase();const tab=activeTab==='active'? !['delivered','cancelled'].includes(st):st===activeTab;return tab&&JSON.stringify(o).toLowerCase().includes(q);});document.querySelectorAll('[data-tab]').forEach(b=>{const key=b.dataset.tab;b.classList.toggle('active',key===activeTab);const count=all.filter(o=>key==='active'?!['delivered','cancelled'].includes(String(o.status||'New').toLowerCase()):String(o.status||'').toLowerCase()===key).length;b.querySelector('b').textContent=count;});$('orderList').innerHTML=filtered.map(o=>`<article class="order-card"><div><b>${safe(o.id||o._key)}</b><strong>${money(o.total)}</strong></div><p>${safe(o.customer?.name||'Customer')} · ${safe(o.customer?.phone||'')} · ${new Date(o.createdAt||Date.now()).toLocaleString('en-IN')}</p><p>${(o.items||[]).map(x=>safe(x.name)+' × '+Number(x.qty||0)).join(' · ')}</p><div class="order-actions"><span>${safe(o.paymentStatus||'Payment pending')}</span><select data-status="${safe(o._uid+'/'+o._key)}"><option ${o.status==='New'?'selected':''}>New</option><option ${o.status==='Processing'?'selected':''}>Processing</option><option ${o.status==='Shipped'?'selected':''}>Shipped</option><option ${o.status==='Delivered'?'selected':''}>Delivered</option><option ${o.status==='Cancelled'?'selected':''}>Cancelled</option></select><button data-paid="${safe(o._uid+'/'+o._key)}">Mark Paid</button></div></article>`).join('')||'<p class="empty">Is tab mein order nahi hai.</p>';}
 $('orderList').onchange=async e=>{if(e.target.dataset.status){const [u,k]=e.target.dataset.status.split('/');await db.ref('storeOrders/'+u+'/'+k).update({status:e.target.value});}};
