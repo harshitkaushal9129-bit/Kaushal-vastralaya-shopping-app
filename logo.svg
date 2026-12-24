@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-labelledby="title desc">
+  <title id="title">Kaushal Vastralaya — kV luxury logo</title>
+  <desc id="desc">Premium black and gold fashion-house logo with a kV monogram and Kaushal Vastralaya wordmark.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1b8"/><stop offset=".22" stop-color="#d9aa45"/><stop offset=".48" stop-color="#fff0a6"/><stop offset=".72" stop-color="#a66d19"/><stop offset="1" stop-color="#f7d879"/>
+    </linearGradient>
+    <radialGradient id="bg"><stop offset="0" stop-color="#17130b"/><stop offset="1" stop-color="#030303"/></radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1200" height="1200" fill="url(#bg)"/>
+  <circle cx="600" cy="430" r="300" fill="none" stroke="url(#gold)" stroke-width="2" opacity=".85"/>
+  <circle cx="600" cy="430" r="286" fill="none" stroke="#9b712b" stroke-width="1" opacity=".55"/>
+  <g fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M380 590 V270 M380 445 L555 275 M420 408 L585 590"/>
+    <path d="M590 275 L730 590 L870 275" stroke-width="13"/>
+    <path d="M350 545 C470 455 515 450 610 500 C700 548 770 550 900 435" stroke-width="5"/>
+  </g>
+  <text x="600" y="785" text-anchor="middle" fill="url(#gold)" font-family="Georgia, 'Times New Roman', serif" font-size="112" letter-spacing="12">KAUSHAL</text>
+  <path d="M190 835 H430 M770 835 H1010" stroke="url(#gold)" stroke-width="2"/>
+  <text x="600" y="885" text-anchor="middle" fill="url(#gold)" font-family="Georgia, 'Times New Roman', serif" font-size="49" letter-spacing="15">VASTRALAYA</text>
+  <path d="M360 950 H840" stroke="url(#gold)" stroke-width="1.5" opacity=".8"/>
+  <path d="M600 925 C580 950 580 970 600 990 C620 970 620 950 600 925Z M600 990 C570 965 545 965 525 980 M600 990 C630 965 655 965 675 980 M600 990 V1010" fill="none" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/>
+</svg>

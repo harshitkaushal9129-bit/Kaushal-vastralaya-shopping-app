@@ -1,0 +1,117 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+
+  <title>Kaushal Vastralaya | Admin Panel</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="admin.css">
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script src="firebase-config.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    ✦ KAUSHAL <b>VASTRALAYA</b>
+    <small>PREMIUM STORE CONTROL CENTER</small>
+  </div>
+
+  <div class="account">
+    <span id="who">Checking access...</span>
+    <button id="logout">Logout</button>
+  </div>
+</header>
+
+<main>
+
+<section class="welcome">
+  <div>
+    <small>ADMIN DASHBOARD</small>
+    <h1>Store Management</h1>
+    <p>Manage prices, offers, ratings, products and orders.</p>
+  </div>
+
+  <button id="refresh">↻ Refresh</button>
+</section>
+
+<section id="loginPanel" class="panel">
+  <h2>Admin Login</h2>
+  <p>Sign in using your authorized Google account.</p>
+  <button class="primary" id="login">Continue with Google</button>
+  <p id="message"></p>
+</section>
+
+<section id="adminPanel" hidden>
+
+  <div class="stats">
+    <article><small>Total Products</small><strong id="count">0</strong></article>
+    <article><small>Available Stock</small><strong id="units">0</strong></article>
+    <article><small>Out of Stock</small><strong id="out">0</strong></article>
+    <article><small>Total Orders</small><strong id="orders">0</strong></article>
+    <article><small>Order Value</small><strong id="revenue">₹0</strong></article>
+    <article><small>Pending Payments</small><strong id="pendingPayments">0</strong></article>
+  </div>
+
+  <section class="panel">
+    <div class="bar">
+      <div>
+        <h2>Product Catalogue</h2>
+        <p>Manage your complete product catalogue.</p>
+      </div>
+
+      <input id="search" placeholder="Search product / SKU">
+    </div>
+
+    <div class="add-row">
+      <input id="newName" placeholder="Naya product naam">
+      <input id="newPrice" type="number" min="0" placeholder="Price ₹">
+      <input id="newCategory" placeholder="Category">
+      <button class="primary" id="addProduct">+ Add Product</button>
+    </div>
+    <div id="products" class="products"></div>
+  </section>
+
+  <section class="panel">
+    <div class="bar">
+      <div>
+        <h2>Order Reports</h2>
+        <p>Download customer orders.</p>
+      </div>
+
+      <button class="primary" id="exportOrders">
+        Export CSV
+      </button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Order Management</h2>
+    <p>Manage payment, shipping and delivery.</p>
+    <div class="tabs">
+      <button data-tab="active">Active (<b>0</b>)</button>
+      <button data-tab="delivered">Delivered (<b>0</b>)</button>
+      <button data-tab="cancelled">Cancelled (<b>0</b>)</button>
+    </div>
+    <input id="orderSearch" placeholder="Order ID / naam / phone">
+    <div id="orderList"></div>
+  </section>
+
+</section>
+
+</main>
+
+<div id="toast"></div>
+
+</body>
+</html>

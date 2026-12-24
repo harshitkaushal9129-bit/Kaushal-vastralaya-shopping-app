@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17131d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Kaushal Vastralaya | Premium Store</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="logo.svg">
+  <link rel="stylesheet" href="shop.css">
+  <link rel="stylesheet" href="orders.css">
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script defer src="orders.js"></script>
+  <script defer src="shop.js"></script>
+  <script defer src="features.js"></script>
+  <script defer src="app-info.js"></script>
+</head>
+<body class="locked">
+  <!-- Mandatory Sign-In Gate -->
+  <div id="authGate" class="auth-gate" aria-modal="true" role="dialog">
+    <div class="auth-card">
+      <div class="auth-badge">✦ PRIVATE MEMBER ACCESS</div>
+      <img src="logo.svg" alt="Kaushal Vastralaya" class="auth-logo">
+      <h1>Kaushal <em>Vastralaya</em></h1>
+      <p>Catalogue explore karne, bag banane aur orders track karne ke liye pehle Google account se sign in karein.</p>
+      <button class="cta auth-btn" id="gateLogin" type="button">Continue with Google <span>↗</span></button>
+      <button class="ghost auth-secondary" id="gateRedirect" type="button">Mobile / Redirect Sign-In</button>
+      <small id="authStatus" class="auth-status">Waiting for authentication…</small>
+    </div>
+  </div>
+
+  <!-- App Shell (locked until signed in) -->
+  <div id="appShell" class="app-shell" aria-hidden="true">
+    <header>
+      <a class="brand" href="#">
+        <img src="logo.svg" alt="Logo">
+        <span><b id="storeName">KAUSHAL VASTRALAYA</b><small>THE SIGNATURE COLLECTION</small></span>
+      </a>
+      <div class="head-actions">
+        <button class="ghost" id="installApp" type="button" hidden>Install App</button>
+        <button class="ghost" id="cartOpen" type="button">Bag <b id="cartCount">0</b></button>
+        <button class="profile-chip" id="profileOpen" type="button" aria-label="Open user profile">
+          <img id="headerAvatar" alt="" src="">
+          <span id="headerName">Profile</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <small class="eyebrow">A NEW STANDARD OF EVERYDAY STYLE</small>
+        <h1>Elegance in<br><em>every thread.</em></h1>
+        <p>Discover thoughtfully selected styles from Kaushal Vastralaya.</p>
+        <a href="#catalog" class="cta">Explore collection <span>↗</span></a>
+      </div>
+      <div class="hero-orb"><span>KV</span><small>EST. WITH TRUST</small></div>
+    </section>
+
+    <main>
+      <section class="toolbar" id="catalog">
+        <div>
+          <small class="eyebrow">CURATED FOR YOU</small>
+          <h2>Discover the collection</h2>
+          <p id="resultCount">Loading the latest pieces…</p>
+        </div>
+        <div class="catalog-tools">
+          <input id="search" type="search" placeholder="Search styles, category or SKU">
+          <button class="ghost" id="voiceSearch" type="button" aria-label="Voice search" hidden>🎤 Bolkar khojein</button>
+          <select id="categoryFilter" aria-label="Filter category"><option value="all">All categories</option></select>
+          <select id="priceFilter" aria-label="Filter price"><option value="all">Any price</option><option value="1000">Under ₹1,000</option><option value="2500">Under ₹2,500</option><option value="5000">Under ₹5,000</option></select>
+        </div>
+      </section>
+
+      <div class="filters">
+        <select id="sort">
+          <option value="featured">Featured</option>
+          <option value="low">Price: low to high</option>
+          <option value="high">Price: high to low</option>
+          <option value="name">Name: A–Z</option>
+          <option value="off">Biggest discount</option>
+        </select>
+      </div>
+
+      <div class="discovery-strip">
+        <button class="filter active" data-filter="all" type="button">All pieces</button>
+        <button class="filter" data-filter="favorites" type="button">♥ Favorites <span id="favCount">0</span></button>
+        <button class="filter" data-filter="recent" type="button">Recently viewed</button>
+        <button class="filter" data-filter="compare" type="button">Compare <span id="compareCount">0</span></button>
+      </div>
+      <div id="products" class="grid"><p class="loading">Preparing your collection…</p></div>
+      <section class="panel compare-panel" id="comparePanel" hidden>
+        <div class="section-head"><div><small class="eyebrow">SIDE BY SIDE</small><h2>Product comparison</h2></div><button class="ghost" id="clearCompare">Clear</button></div>
+        <div id="compareItems" class="compare-grid"></div>
+      </section>
+      <section class="panel recently-panel">
+        <div class="section-head"><div><small class="eyebrow">PICK UP WHERE YOU LEFT OFF</small><h2>Recently viewed</h2></div></div>
+        <div id="recentItems" class="recent-grid"></div>
+      </section>
+
+      <section class="cart panel" id="cart">
+        <div class="section-head">
+          <div><small class="eyebrow">YOUR SELECTION</small><h2>Your shopping bag</h2></div>
+          <button class="ghost" id="cartClose2" type="button">Close</button>
+        </div>
+        <div id="cartItems"></div>
+        <button class="ghost" id="clearBag" type="button">Clear bag</button>
+        <div class="total"><span>Order total</span><b id="total">₹0</b></div>
+        <form id="checkout">
+          <h3>Delivery details</h3>
+          <div class="form-grid">
+            <input id="name" placeholder="Full name" required>
+            <input id="phone" placeholder="Mobile number" inputmode="numeric" pattern="[0-9+ -]{10,15}" required>
+          </div>
+          <textarea id="address" placeholder="Complete delivery address" required></textarea>
+          <input id="state" value="Uttar Pradesh" placeholder="State" required>
+          <div class="promo-row"><input id="couponCode" placeholder="Coupon code (if provided)"><button class="ghost" id="applyCoupon" type="button">Apply</button></div>
+          <p id="couponMessage" class="muted" aria-live="polite"></p>
+          <p id="deliveryEstimate" class="muted">Enter your pincode in the address to request delivery availability from the store.</p>
+          <label>Payment method
+            <select id="payment">
+              <option value="UPI - QR / Manual confirmation">UPI QR · Manual confirmation</option>
+              <option value="Cash on Delivery">Cash on Delivery</option>
+            </select>
+          </label>
+          <div id="upiBox">
+            <p>Scan to pay. Payment is confirmed manually by the store.</p>
+            <img id="upiQr" alt="UPI QR code">
+            <code>mandavikaushal913@okaxis</code>
+          </div>
+          <button class="cta" type="submit">Confirm order ↗</button>
+        </form>
+      </section>
+
+      <section class="panel orders-panel" id="myOrders">
+        <div class="section-head">
+          <div><small class="eyebrow">ACCOUNT</small><h2>Your orders</h2></div>
+          <span class="muted">Track your purchases</span>
+        </div>
+        <div id="customerOrders">Sign in to view your orders.</div>
+      </section>
+    </main>
+
+    <footer>
+      <b>KAUSHAL VASTRALAYA</b>
+      <span>Designed with care · Secure checkout</span>
+      <a href="mailto:kaushalvastralaya@gmail.com?subject=Kaushal%20Vastralaya%20Support">Customer support</a>
+      <a href="admin.html" class="admin-link">Store administration</a>
+    </footer>
+  </div>
+
+  <!-- Side Profile Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="profileDrawer" class="profile-drawer" aria-label="User profile drawer" hidden>
+    <div class="drawer-head">
+      <span class="eyebrow">MEMBER PROFILE</span>
+      <button class="ghost drawer-close" id="profileClose" type="button" aria-label="Close profile">✕</button>
+    </div>
+
+    <div class="profile-hero">
+      <img id="drawerAvatar" alt="" src="">
+      <div>
+        <h3 id="drawerName">Guest</h3>
+        <p id="drawerEmail" class="muted">—</p>
+        <span id="drawerRole" class="role-pill">Customer</span>
+      </div>
+    </div>
+
+    <div class="profile-stats">
+      <div><strong id="drawerFavs">0</strong><small>Favorites</small></div>
+      <div><strong id="drawerOrders">0</strong><small>Orders</small></div>
+      <div><strong id="drawerBag">0</strong><small>In Bag</small></div>
+    </div>
+
+    <div class="drawer-meta">
+      <small>Account UID</small>
+      <code id="drawerUid">—</code>
+    </div>
+
+    <nav class="drawer-links">
+      <a href="#catalog" class="drawer-link" data-nav>Browse collection</a>
+      <a href="#myOrders" class="drawer-link" data-nav>My orders</a>
+      <button type="button" class="drawer-link" id="drawerBagBtn">Open shopping bag</button>
+      <a href="admin.html" class="drawer-link" id="drawerAdminLink" hidden>Open Admin Control Center</a>
+    </nav>
+
+    <button class="danger-btn" id="logout" type="button">Sign out</button>
+  </aside>
+
+  <div id="quickView" class="qv" hidden role="dialog" aria-modal="true" aria-label="Product details"><div class="qv-box" id="qvBody"></div></div>
+  <button class="to-top ghost" id="toTop" type="button" aria-label="Back to top">↑</button>
+
+  <div id="toast" role="status"></div>
+</body>
+</html>
