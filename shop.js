@@ -1,4 +1,4 @@
-(()=>{9
+(()=>{
 'use strict';
 const OWNER_EMAIL = 'harshitkaushal9129@gmail.com';
 const $ = id => document.getElementById(id);
@@ -65,6 +65,7 @@ function drawOrderCard() {
   const list = Object.values(myOrders || {}).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const o = list.find(x => !['Delivered', 'Cancelled'].includes(x.status)) || list[0];
   const card = $('drawerOrderCard');
+  if (!card) return;
   if (!o) {
     card.innerHTML = '<span class="parcel-top"><b>My orders</b></span><strong>Pehla parcel abhi baaki hai 🎁</strong><small>Order karte hi yahan uska safar dikhega.</small>';
     return;
