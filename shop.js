@@ -1,4 +1,4 @@
-(()=>{
+(()=>{9
 'use strict';
 const OWNER_EMAIL = 'harshitkaushal9129@gmail.com';
 const $ = id => document.getElementById(id);
@@ -58,7 +58,28 @@ function setDrawerOpen(open) {
   });
 }
 
+// Profile drawer ka "My orders" card
+function drawOrderCard() {
+  const steps = ['New', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];
+  const hindi = ['Order mil gaya', 'Order pakka ho gaya', 'Parcel pack ho gaya', 'Parcel raaste mein hai', 'Parcel pahunch gaya'];
+  const list = Object.values(myOrders || {}).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const o = list.find(x => !['Delivered', 'Cancelled'].includes(x.status)) || list[0];
+  const card = $('drawerOrderCard');
+  if (!o) {
+    card.innerHTML = '<span class="parcel-top"><b>My orders</b></span><strong>Pehla parcel abhi baaki hai 🎁</strong><small>Order karte hi yahan uska safar dikhega.</small>';
+    return;
+  }
+  const at = Math.max(0, steps.indexOf(o.status || 'New'));
+  const cancelled = o.status === 'Cancelled';
+  card.innerHTML = `<span class="parcel-top"><b>My orders (${list.length})</b><span>Sab dekhein ›</span></span>
+    <strong>${cancelled ? 'Order cancel ho gaya' : hindi[at]}</strong>
+    <small>${esc(o.id)} · ${money(o.total)}</small>
+    ${cancelled ? '' : `<span class="stitch" style="--p:${at / 4}" aria-hidden="true"><i></i><em>${at === 4 ? '🎉' : '📦'}</em></span>
+    <span class="stitch-ends"><small>Dukaan</small><small>Aapka ghar</small></span>`}`;
+}
+
 function syncProfileUI() {
+  drawOrderCard();
   const isOwner = Boolean(user?.email && user.email.toLowerCase() === OWNER_EMAIL);
   const name = user?.displayName || 'Customer';
   const initial = name.trim().charAt(0).toUpperCase() || 'K';
@@ -162,16 +183,6 @@ function render() {
   $('upiBox').style.display = $('payment').value.startsWith('UPI') ? 'block' : 'none';
   if ($('storeName')) $('storeName').textContent = meta.storeName || 'KAUSHAL VASTRALAYA';
 
-  $('customerOrders').innerHTML = Object.values(myOrders)
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-    .map(o => `
-      <article class="customer-order" data-od-open="${esc(o.id)}" tabindex="0" role="button">
-        <div><b>${esc(o.id)}</b><strong>${money(o.total)}</strong></div>
-        <p>${esc(o.status || 'New')} · ${esc(o.paymentStatus || 'Pending')}</p>
-        <small>${(o.items || []).map(x => esc(x.name) + ' × ' + Number(x.qty || 0)).join(' · ')}</small>
-        <small>View full details</small>
-      </article>
-    `).join('') || 'No orders yet.';
   window.KVOrders?.update(myOrders, products, Boolean(user));
 
   syncProfileUI();
