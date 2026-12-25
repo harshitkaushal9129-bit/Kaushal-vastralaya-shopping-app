@@ -1,4 +1,4 @@
-const CACHE = 'kv-store-v11';
+const CACHE = 'kv-store-v12';
 const SHELL = [
   './',
   './index.html',
