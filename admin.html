@@ -61,19 +61,29 @@
 <input id="sizeXXL" type="number" min="0" step="1" placeholder="Size XXL stock">
 <label class="new-image-label"><input id="newFeatured" type="checkbox" style="width:20px;height:20px;flex:none"> ★ Featured</label>
 <label class="new-image-label"><input id="newActive" type="checkbox" style="width:20px;height:20px;flex:none" checked> Shop mein dikhayein</label>
+
+  
+<!-- Replace the two existing photo fieldsets inside #productForm with this block. -->
 <fieldset style="flex:1 0 100%;min-width:0;border:1px solid #8886;border-radius:12px;padding:12px">
-<legend>Main photo</legend>
-<input id="newImage" type="file" accept="image/*" aria-label="Main photo">
-<input id="newImageUrl" type="url" placeholder="Ya photo ka link daal kar Enter dabayein">
-<div id="mainPreview" style="margin-top:8px"></div>
+  <legend>Main Product Photo (URL only)</legend>
+  <div class="add-row">
+    <input id="newImageUrl" type="url" placeholder="https://example.com/image.jpg">
+    <button type="button" id="addMainUrl">Add Main Photo</button>
+  </div>
+  <div id="mainPreview" style="margin-top:10px"></div>
 </fieldset>
+
 <fieldset style="flex:1 0 100%;min-width:0;border:1px solid #8886;border-radius:12px;padding:12px">
-<legend>Swipe photos (4 tak)</legend>
-<input id="swipeImages" type="file" accept="image/*" multiple aria-label="Swipe photos">
-<input id="swipeUrl" type="url" placeholder="Ya photo ka link daal kar Enter dabayein">
-<div id="photoList" style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:8px"></div>
+  <legend>Product Swipe Gallery (up to 4 URLs)</legend>
+  <div class="add-row">
+    <input id="swipeUrl" type="url" placeholder="https://example.com/photo.jpg">
+    <button type="button" id="addSwipeUrl">Add Gallery Photo</button>
+  </div>
+  <div id="photoList" style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:8px"></div>
 </fieldset>
-<button class="primary" id="addProduct">+ Add Product</button>
+
+  
+  <button class="primary" id="addProduct">+ Add Product</button>
 <button type="button" id="cancelEdit" hidden>Cancel</button>
 </div>
 <div id="products" class="products"></div>
