@@ -40,12 +40,21 @@ const SIZES=['S','M','L','XL','XXL'];
 const FIELDS={newName:'name',newPrice:'price',newMrp:'mrp',newCategory:'category',newSku:'sku',newStock:'stock',newDescription:'description',newBadge:'badge',newReviews:'reviewCount'};
 let editId=null,opened={},saving=false;
 const stockKey=()=>[$('newStock').value,...SIZES.map(s=>$('size'+s).value)].join('|');
-function preview(src){$('imagePreview').hidden=!src;if(src)$('imagePreview').src=src;}
+let mainPhoto='',swipe=[],loading=false;
+const MAX_SWIPE=4;
+const thumb=(src,buttons)=>`<div style="flex:0 0 auto;text-align:center;scroll-snap-align:start"><img src="${safe(src)}" alt="" style="width:96px;height:120px;object-fit:cover;border-radius:10px;display:block;margin:auto">${buttons}</div>`;
+function drawPhotos(){
+ $('mainPreview').innerHTML=mainPhoto?thumb(mainPhoto,'<button type="button" data-drop-main>Hatayein</button>'):'';
+ $('photoList').innerHTML=swipe.map((src,i)=>thumb(src,`<small>Swipe ${i+1}</small><br><button type="button" data-left="${i}" aria-label="Pehle layein" ${i?'':'disabled'}>◀</button> <button type="button" data-drop="${i}" aria-label="Hatayein">✕</button>`)).join('');
+}
+function addSwipe(src){if(swipe.length>=MAX_SWIPE)return say('Sirf '+MAX_SWIPE+' swipe photos');if(!swipe.includes(src))swipe.push(src);drawPhotos();}
+// Photo ko chhota karta hai taaki database bhaari na ho
+const shrink=f=>new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.72));};img.onerror=()=>{URL.revokeObjectURL(u);no(Error(f.name+' photo nahi khuli'));};img.src=u;});
 function resetForm(){
  editId=null;opened={};
- [...Object.keys(FIELDS),'newDiscount','newImageUrl','newImage',...SIZES.map(s=>'size'+s)].forEach(k=>$(k).value='');
- $('newStock').value=0;$('newRating').value='0';$('newFeatured').checked=false;$('newActive').checked=true;$('removeImage').checked=false;
- $('removeImageRow').hidden=true;$('cancelEdit').hidden=true;preview('');
+ [...Object.keys(FIELDS),'newDiscount','newImageUrl','newImage','swipeUrl','swipeImages',...SIZES.map(s=>'size'+s)].forEach(k=>$(k).value='');
+ $('newStock').value=0;$('newRating').value='0';$('newFeatured').checked=false;$('newActive').checked=true;
+ $('cancelEdit').hidden=true;mainPhoto='';swipe=[];drawPhotos();
  $('formTitle').textContent='Naya product';$('addProduct').textContent='+ Add Product';
 }
 function calcDiscount(){const m=+$('newMrp').value,p=+$('newPrice').value;$('newDiscount').value=m>p&&$('newPrice').value!==''?Math.round((1-p/m)*100):'';}
@@ -58,23 +67,29 @@ function editProduct(id){
  const r=String(Number(p.rating||0));
  if(![...$('newRating').options].some(o=>o.value===r))$('newRating').add(new Option('★ '+r,r));
  $('newRating').value=r;$('newFeatured').checked=!!p.featured;$('newActive').checked=p.active!==false;
- if(p.image&&!p.image.startsWith('data:'))$('newImageUrl').value=p.image;
- preview(p.image);$('removeImageRow').hidden=!p.image;$('cancelEdit').hidden=false;
- calcDiscount();opened={stock:stockKey(),image:p.image||''};
+ const all=[...new Set([p.image,...Object.values(p.images||{})].filter(Boolean))];mainPhoto=all[0]||'';swipe=all.slice(1,MAX_SWIPE+1);drawPhotos();$('cancelEdit').hidden=false;
+ calcDiscount();opened={stock:stockKey()};
  $('formTitle').textContent='Edit: '+p.name;$('addProduct').textContent='Save changes';
  $('formTitle').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('newMrp').oninput=$('newPrice').oninput=calcDiscount;
 $('newDiscount').oninput=()=>{const m=+$('newMrp').value,d=+$('newDiscount').value;if(!(m>0))return say('Pehle MRP bharein');if(d>=0&&d<100)$('newPrice').value=Math.round(m*(1-d/100));};
-$('newImage').onchange=()=>{const f=$('newImage').files[0];if(f){preview(URL.createObjectURL(f));$('removeImage').checked=false;}};
+async function pick(input,add){const files=[...input.files];loading=true;try{for(const f of files)add(await shrink(f));}catch(e){say(e.message);}finally{loading=false;input.value='';}}
+function link(input,add){const u=input.value.trim();if(/^https?:\/\//.test(u)){add(u);input.value='';}else if(u)say('Link https:// se shuru hona chahiye');}
+const setMain=src=>{mainPhoto=src;drawPhotos();};
+$('newImage').onchange=()=>pick($('newImage'),setMain);
+$('swipeImages').onchange=()=>pick($('swipeImages'),addSwipe);
+$('newImageUrl').onchange=()=>link($('newImageUrl'),setMain);
+$('swipeUrl').onchange=()=>link($('swipeUrl'),addSwipe);
+$('mainPreview').onclick=e=>{if(e.target.dataset.dropMain===undefined)return;mainPhoto='';drawPhotos();};
+$('photoList').onclick=e=>{const d=e.target.dataset.drop,l=e.target.dataset.left;if(d!==undefined)swipe.splice(+d,1);else if(l!==undefined)swipe.splice(+l-1,0,...swipe.splice(+l,1));else return;drawPhotos();};
 $('cancelEdit').onclick=resetForm;
-const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f);});
 $('addProduct').onclick=async()=>{
  if(saving)return;
+ if(loading)return say('Photos taiyaar ho rahi hain, ek second rukein');
  const name=$('newName').value.trim(),price=Number($('newPrice').value);
  if(!name||$('newPrice').value===''||!(price>=0))return say('Product name aur price bharein');
- const file=$('newImage').files[0];
- if(file&&file.size>900000)return say('Photo 900 KB se chhoti rakhein');
+
  const id=editId||db.ref('storefront/products').push().key,isEdit=!!editId;
  if(isEdit&&!catalogue[id]){resetForm();return say('Yeh product delete ho chuka hai');}
  saving=true;
@@ -86,11 +101,7 @@ $('addProduct').onclick=async()=>{
    data.sizes=has?sizes:null;
    data.stock=has?Object.values(sizes).reduce((a,b)=>a+b,0):Number($('newStock').value||0);
   }
-  const url=$('newImageUrl').value.trim();
-  if(file)data.image=await readFile(file);
-  else if($('removeImage').checked)data.image='';
-  else if(url)data.image=url;
-  else if(!isEdit||!opened.image.startsWith('data:'))data.image='';
+  const all=[...new Set([mainPhoto,...swipe].filter(Boolean))];data.image=all[0]||'';data.images=all.length>1?all:null;
   if(isEdit){data.offerPrice=null;data.salePrice=null;data.updatedAt=Date.now();}else data.createdAt=Date.now();
   await db.ref('storefront/products/'+id).update(data);
   resetForm();say(isEdit?'Product update ho gaya':'Product add ho gaya');
