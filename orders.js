@@ -53,7 +53,7 @@ function details(o){
     ${o.status==='Delivered'?`<a class="ghost" href="${mail('Return / exchange request',o)}">Return / exchange</a>`:''}
     <button type="button" class="ghost" data-od-copy="${esc(o.id)}">Copy order ID</button>
     <button type="button" class="ghost" data-od-print>Print / Save PDF</button>
-    <a class="ghost" href="mailto:kaushalvastralaya@gmail.com?subject=${encodeURIComponent('Help with order '+o.id)}">Contact support</a>
+    <a class="ghost" href="mailto:harshitkaushal9129@gmail.com?subject=${encodeURIComponent('Help with order '+o.id)}">Contact support</a>
   </div></div>`;
 }
 
