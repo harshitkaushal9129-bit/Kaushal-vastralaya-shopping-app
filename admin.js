@@ -16,7 +16,8 @@ function showAdmin(user){
  db.ref('storefront/products').on('value',s=>{catalogue=s.val()||{};renderProducts();fillBillItems();updateStats();});
  db.ref('storeOrders').on('value',s=>{allOrders=s.val()||{};renderOrders();updateStats();});
 }
-async function adjust(items,sign){const done=[];try{for(const x of items){const r=await db.ref('storefront/products/'+x.productId).transaction(p=>{if(!p)return p;const q=sign*Number(x.qty),z=x.size&&p.sizes&&p.sizes[x.size]!=null;const n=Number(p.stock||0)+q,m=z?Number(p.sizes[x.size])+q:0;if(n<0||m<0)return;p.stock=n;if(z)p.sizes[x.size]=m;return p;});if(!r.committed||(sign<0&&!r.snapshot.exists()))throw Error(x.name+' ka stock kam hai');done.push(x);}}catch(e){if(done.length)await adjust(done,-sign);throw e;}}
+// erp=true: ERP ne abhi ye sale import nahi ki, isliye erpStock bhi saath badlo (import par dobara na ghate)
+async function adjust(items,sign,erp){const done=[];try{for(const x of items){const r=await db.ref('storefront/products/'+x.productId).transaction(p=>{if(!p)return p;const q=sign*Number(x.qty),z=x.size&&p.sizes&&p.sizes[x.size]!=null;const n=Number(p.stock||0)+q,m=z?Number(p.sizes[x.size])+q:0;if(n<0||m<0)return;p.stock=n;if(erp&&p.erpStock!==undefined)p.erpStock=Number(p.erpStock)+q;if(z)p.sizes[x.size]=m;return p;});if(!r.committed||(sign<0&&!r.snapshot.exists()))throw Error(x.name+' ka stock kam hai');done.push(x);}}catch(e){if(done.length)await adjust(done,-sign,erp);throw e;}}
 function renderProducts(){
  const list=Object.values(catalogue).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  const q=($('search').value||'').toLowerCase();
@@ -33,7 +34,7 @@ let cart=[];
 function drawCart(){const total=cart.reduce((n,x)=>n+x.price*x.qty,0);$('cbList').innerHTML=cart.map((x,i)=>`<div class="bill-line"><span>${safe(x.name)} × ${x.qty}</span><span>${money(x.price*x.qty)} <button data-rm="${i}">×</button></span></div>`).join('')+(cart.length?`<div class="bill-line"><b>Total</b><b>${money(total)}</b></div>`:'');}
 $('cbAdd').onclick=()=>{const p=catalogue[$('cbItem').value],qty=Math.floor(+$('cbQty').value);if(!p||qty<1)return say('Item aur quantity check karein');if(qty>Number(p.stock||0))return say('Stock available nahi hai');const found=cart.find(x=>x.productId===p.id);if(found){if(found.qty+qty>Number(p.stock||0))return say('Stock available nahi hai');found.qty+=qty;}else cart.push({productId:p.id,name:p.name,qty,price:discounted(p)});drawCart();};
 $('cbList').onclick=e=>{if(e.target.dataset.rm!==undefined){cart.splice(+e.target.dataset.rm,1);drawCart();}};
-$('cbSave').onclick=async()=>{if(!cart.length)return say('Bill khaali hai');try{await adjust(cart,-1);
+$('cbSave').onclick=async()=>{if(!cart.length)return say('Bill khaali hai');try{await adjust(cart,-1,true);
 const ref=db.ref('storeOrders/counter').push();await ref.set({id:'CB-'+Date.now().toString(36).toUpperCase(),createdAt:Date.now(),customer:{name:$('cbName').value.trim()||'Counter customer',phone:$('cbPhone').value.trim()},items:cart,total:cart.reduce((n,x)=>n+x.price*x.qty,0),status:'Delivered',paymentStatus:'Paid',paymentMethod:'Counter',stockDeducted:true});cart=[];drawCart();say('Bill save ho gaya');}catch(e){say(e.message);}};
 const SIZES=['S','M','L','XL','XXL'];
 const FIELDS={newName:'name',newPrice:'price',newMrp:'mrp',newCategory:'category',newSku:'sku',newStock:'stock',newDescription:'description',newBadge:'badge',newReviews:'reviewCount'};
@@ -103,7 +104,22 @@ $('products').onclick=async e=>{
 };
 function flattenOrders(){return Object.entries(allOrders).flatMap(([uid,orders])=>Object.entries(orders||{}).map(([key,o])=>({...o,_uid:uid,_key:key}))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
 function renderOrders(){const q=($('orderSearch').value||'').toLowerCase();const all=flattenOrders();const filtered=all.filter(o=>{const st=String(o.status||'New').toLowerCase();const tab=activeTab==='active'? !['delivered','cancelled'].includes(st):st===activeTab;return tab&&JSON.stringify(o).toLowerCase().includes(q);});document.querySelectorAll('[data-tab]').forEach(b=>{const key=b.dataset.tab;b.classList.toggle('active',key===activeTab);const count=all.filter(o=>key==='active'?!['delivered','cancelled'].includes(String(o.status||'New').toLowerCase()):String(o.status||'').toLowerCase()===key).length;b.querySelector('b').textContent=count;});$('orderList').innerHTML=filtered.map(o=>`<article class="order-card"><div><b>${safe(o.id||o._key)}</b><strong>${money(o.total)}</strong></div><p>${safe(o.customer?.name||'Customer')} · ${safe(o.customer?.phone||'')} · ${new Date(o.createdAt||Date.now()).toLocaleString('en-IN')}</p><p>${(o.items||[]).map(x=>safe(x.name)+' × '+Number(x.qty||0)).join(' · ')}</p><div class="order-actions"><span>${safe(o.paymentStatus||'Payment pending')}</span><select data-status="${safe(o._uid+'/'+o._key)}">${['New','Confirmed','Packed','Shipped','Delivered','Cancelled'].map(v=>`<option ${(o.status==='Processing'?'Confirmed':o.status||'New')===v?'selected':''}>${v}</option>`).join('')}</select><button data-paid="${safe(o._uid+'/'+o._key)}">Mark Paid</button></div>${o.utr?`<p>UTR: ${safe(o.utr)}</p>`:''}<div class="add-row">${[['courier','Courier'],['trackingId','Tracking no.'],['expectedDate','Delivery date']].map(([f,l])=>`<input data-f="${f}" ${f==='expectedDate'?'type="date"':''} placeholder="${l}" aria-label="${l}" value="${safe(o[f]||'')}">`).join('')}<button data-ship="${safe(o._uid+'/'+o._key)}">Shipment save</button></div></article>`).join('')||'<p class="empty">Is tab mein order nahi hai.</p>';}
-$('orderList').onchange=async e=>{const path=e.target.dataset.status;if(!path)return;const [u,k]=path.split('/'),o=allOrders[u][k],st=e.target.value,up={status:st,updatedAt:Date.now()};try{if(u!=='counter'&&!o.erpImportedAt){if(st==='Cancelled'&&o.stockDeducted){await adjust(o.items||[],1);up.stockDeducted=false;}else if(!['New','Cancelled'].includes(st)&&!o.stockDeducted){await adjust(o.items||[],-1);up.stockDeducted=true;}}await db.ref('storeOrders/'+path).update(up);}catch(err){say(err.message);renderOrders();}};
+const isSized=x=>{const z=catalogue[x.productId]?.sizes;return !!z&&!Array.isArray(z);};
+$('orderList').onchange=async e=>{const path=e.target.dataset.status;if(!path)return;const st=e.target.value,up={status:st,updatedAt:Date.now()};try{
+ const o=(await db.ref('storeOrders/'+path).once('value')).val();if(!o)return;
+ const imported=!!o.erpImportedAt&&!o.erpSkipped;
+ // ERP size-wise stock nahi badalta, isliye size wale item yahin se ghatte/badhte hain
+ const mine=(o.items||[]).filter(x=>!imported||isSized(x));
+ if(st==='Cancelled'){
+  if(o.stockDeducted){await adjust(mine,1,!imported);up.stockDeducted=false;}
+  if(!imported){up.erpImportedAt=Date.now();up.erpSkipped=true;}
+ }else{
+  if(o.erpSkipped){up.erpImportedAt=null;up.erpSkipped=null;}
+  if(st!=='New'&&!o.stockDeducted){await adjust(mine,-1,!imported);up.stockDeducted=true;}
+ }
+ await db.ref('storeOrders/'+path).update(up);
+ if(st==='Cancelled'&&imported)alert('Ye order ERP mein ja chuka hai. ERP mein iska WEB- invoice delete karein.');
+}catch(err){say(err.message);renderOrders();}};
 $('orderList').onclick=async e=>{const sh=e.target.dataset.ship;if(sh){const up={updatedAt:Date.now()};e.target.parentElement.querySelectorAll('[data-f]').forEach(i=>up[i.dataset.f]=i.value.trim());try{await db.ref('storeOrders/'+sh).update(up);say('Shipment save ho gaya');}catch(err){say(err.message);}return;}const path=e.target.dataset.paid;if(path){const [u,k]=path.split('/');await db.ref('storeOrders/'+u+'/'+k).update({paymentStatus:'Paid · Verified'});say('Payment updated');}};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderOrders();});
 $('search').oninput=renderProducts;$('orderSearch').oninput=renderOrders;$('refresh').onclick=()=>{db.ref('storefront/products').once('value');db.ref('storeOrders').once('value');say('Data refresh ho gaya');};
