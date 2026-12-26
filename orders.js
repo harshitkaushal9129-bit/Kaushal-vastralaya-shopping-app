@@ -7,7 +7,7 @@ const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:
 const date=t=>t?new Date(t).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
 const STEPS=['New','Confirmed','Packed','Shipped','Delivered'];
 let orders=[],products=[],openId=null,query='',filter='all',sort='new';
-const mail=(s,o)=>`mailto:kaushalvastralaya@gmail.com?subject=${encodeURIComponent(s+' - '+o.id)}`;
+const mail=(s,o)=>`mailto:harshitkaushal9129@gmail.com?subject=${encodeURIComponent(s+' - '+o.id)}`;
 
 document.body.insertAdjacentHTML('beforeend',`
 <div id="od" class="od" hidden role="dialog" aria-modal="true" aria-label="My orders">
