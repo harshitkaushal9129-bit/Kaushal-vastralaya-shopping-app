@@ -50,8 +50,6 @@
 <input id="newSku" placeholder="SKU / Product code">
 <input id="newStock" type="number" min="0" step="1" placeholder="Quantity / Stock" value="0">
 <input id="newDescription" placeholder="Product details / description">
-<label class="new-image-label">Product photo<input id="newImage" type="file" accept="image/*"></label>
-<input id="newImageUrl" type="url" placeholder="Ya photo ka link (https://...)">
 <input id="newDiscount" type="number" min="0" max="99" step="1" placeholder="Discount % (MRP par)">
 <select id="newRating" aria-label="Star rating"><option value="0">Star rating (koi nahi)</option><option value="5">★★★★★ 5</option><option value="4.5">★★★★½ 4.5</option><option value="4">★★★★ 4</option><option value="3.5">★★★½ 3.5</option><option value="3">★★★ 3</option><option value="2">★★ 2</option><option value="1">★ 1</option></select>
 <input id="newReviews" type="number" min="0" step="1" placeholder="Reviews ki ginti">
@@ -63,8 +61,18 @@
 <input id="sizeXXL" type="number" min="0" step="1" placeholder="Size XXL stock">
 <label class="new-image-label"><input id="newFeatured" type="checkbox" style="width:20px;height:20px;flex:none"> ★ Featured</label>
 <label class="new-image-label"><input id="newActive" type="checkbox" style="width:20px;height:20px;flex:none" checked> Shop mein dikhayein</label>
-<label class="new-image-label" id="removeImageRow" hidden><input id="removeImage" type="checkbox" style="width:20px;height:20px;flex:none"> Purani photo hatayein</label>
-<img id="imagePreview" alt="Product photo preview" hidden style="flex:0 0 auto;width:86px;height:105px;object-fit:cover;border-radius:10px">
+<fieldset style="flex:1 0 100%;min-width:0;border:1px solid #8886;border-radius:12px;padding:12px">
+<legend>Main photo</legend>
+<input id="newImage" type="file" accept="image/*" aria-label="Main photo">
+<input id="newImageUrl" type="url" placeholder="Ya photo ka link daal kar Enter dabayein">
+<div id="mainPreview" style="margin-top:8px"></div>
+</fieldset>
+<fieldset style="flex:1 0 100%;min-width:0;border:1px solid #8886;border-radius:12px;padding:12px">
+<legend>Swipe photos (4 tak)</legend>
+<input id="swipeImages" type="file" accept="image/*" multiple aria-label="Swipe photos">
+<input id="swipeUrl" type="url" placeholder="Ya photo ka link daal kar Enter dabayein">
+<div id="photoList" style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:8px"></div>
+</fieldset>
 <button class="primary" id="addProduct">+ Add Product</button>
 <button type="button" id="cancelEdit" hidden>Cancel</button>
 </div>
