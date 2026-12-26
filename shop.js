@@ -346,16 +346,47 @@ document.addEventListener('click', e => {
 function quickView(id) {
   const p = products.find(p => p.id === id);
   if (!p) return;
-  $('qvBody').innerHTML = `<button class="ghost" data-qv-close type="button">✕ Close</button>
-    <img src="${esc(p.image || $('products').querySelector(`[data-view="${CSS.escape(id)}"]`)?.src || '')}" alt="${esc(p.name)}">
-    <small class="category">${esc(p.category || 'Clothing')} · ${esc(p.sku || '')}</small><h2>${esc(p.name)}</h2>
-    <p>${esc(p.description || '')}</p>
-    <p><span class="price">${money(p.price)}</span> ${off(p) ? `<s>${money(p.mrp)}</s> · ${off(p)}% off` : ''}</p><p>${available(p)} left</p>${sizeRow(p)}
-    <div class="qv-actions"><button class="ghost" data-add="${esc(p.id)}" type="button">Add to bag</button>
-    <button class="cta" data-add="${esc(p.id)}" data-buy="1" type="button">Buy now</button>
-    <button class="ghost" data-share="${esc(p.id)}" type="button">Share</button></div>`;
+  const box = $('qvBody'), same = !$('quickView').hidden && box.dataset.id === id, top = box.scrollTop;
+  const img = x => esc(x.image || 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=600');
+  const stock = available(p);
+  const shots = [...new Set([p.image, ...Object.values(p.images || {})].filter(Boolean))];
+  if (!shots.length) shots.push('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=600');
+  const slid = same ? box.querySelector('.pv-slides')?.scrollLeft || 0 : 0;
+  const info = [['Category', p.category || 'Clothing'], ['SKU', p.sku], ['Sizes', sized(p) ? SIZES.filter(s => p.sizes[s] != null).join(', ') : ''], ['Stock', stock ? stock + ' available' : 'Out of stock']].filter(r => r[1]);
+  const more = products.filter(x => x.id !== p.id && x.category === p.category && x.active !== false && available(x) > 0).slice(0, 6);
+  box.dataset.id = id;
+  box.innerHTML = `<div class="pv-top"><button class="ghost" data-qv-close type="button">← Back</button><button class="ghost" data-share="${esc(p.id)}" type="button">Share</button></div>
+    <div class="pv-gallery"><div class="pv-slides">${shots.map((u, i) => `<img class="pv-img" src="${esc(u)}" alt="${esc(p.name)} ${i + 1}">`).join('')}</div>${shots.length > 1 ? `<span class="pv-count">1/${shots.length}</span>` : ''}</div>
+    <section class="pv-card"><h2>${esc(p.name)}</h2>
+      <p><span class="pv-price">${money(p.price)}</span> ${off(p) ? `<s>${money(p.mrp)}</s> <b class="pv-off">${off(p)}% off</b>` : ''}</p>
+      ${p.rating ? `<p><span class="pv-rating">${Number(p.rating).toFixed(1)} ★</span> ${Number(p.reviewCount || 0)} reviews</p>` : ''}</section>
+    ${sized(p) ? `<section class="pv-card"><h3>Size chunein</h3>${sizeRow(p)}</section>` : ''}
+    <section class="pv-card"><h3>Product details</h3><table>${info.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table><p>${esc(p.description || '')}</p></section>
+    <section class="pv-card"><h3>Payment</h3><p>Cash on Delivery aur UPI dono available.</p></section>
+    ${more.length ? `<section class="pv-card fx-similar"><h3>Milte-julte products</h3><div class="pv-more">${more.map(x => `<button type="button" data-view="${esc(x.id)}"><img loading="lazy" src="${img(x)}" alt=""><span>${esc(x.name)}</span><b>${money(x.price)}</b></button>`).join('')}</div></section>` : ''}
+    <div class="pv-bar"><button class="ghost" data-add="${esc(p.id)}" type="button" ${stock ? '' : 'disabled'}>Add to bag</button>
+    <button class="cta" data-add="${esc(p.id)}" data-buy="1" type="button" ${stock ? '' : 'disabled'}>${stock ? 'Buy now' : 'Out of stock'}</button></div>`;
+  const slides = box.querySelector('.pv-slides'), count = box.querySelector('.pv-count');
+  slides.onclick = e => e.target.classList.toggle('zoom');
+  slides.onscroll = () => { if (count) count.textContent = Math.round(slides.scrollLeft / slides.clientWidth) + 1 + '/' + shots.length; };
+  if (!same && !history.state?.pv) history.pushState({ pv: 1 }, '');
   $('quickView').hidden = false;
+  box.scrollTop = same ? top : 0;
+  slides.scrollLeft = slid;
 }
+// Product card par kahin bhi click (button chhodkar) se page khule
+$('products').addEventListener('click', e => {
+  if (e.target.closest('button, a, input, select, [data-view]')) return;
+  const id = e.target.closest('.product')?.querySelector('[data-view]')?.dataset.view;
+  if (id) quickView(id);
+});
+// Phone ka back button product page band kare
+window.addEventListener('popstate', () => { $('quickView').hidden = true; });
+new MutationObserver(() => {
+  const open = !$('quickView').hidden;
+  document.body.style.overflow = open ? 'hidden' : '';
+  if (!open && history.state?.pv) history.back();
+}).observe($('quickView'), { attributes: true, attributeFilter: ['hidden'] });
 document.addEventListener('click', e => {
   const view = e.target.closest('[data-view]'), share = e.target.closest('[data-share]');
   if (view) quickView(view.dataset.view);
